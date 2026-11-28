@@ -103,12 +103,12 @@ Sub Authorization_help()
     parentDir = fso.GetParentFolderName(currentDir) 
     
     ' Ищем Authorization_help.md в корневой папке (на уровень выше app)
-    If fso.FileExists(fso.BuildPath(parentDir, "update.exe")) Then
+    If fso.FileExists(fso.BuildPath(parentDir, "Authorization_help.md")) Then
         shell.Run Chr(34) & fso.BuildPath(parentDir, "Authorization_help.md") & Chr(34), 1, False
     Else
         MsgBox "Файл Authorization_help.md не найден!" & vbCrLf & _
                "Ожидаемый путь: " & vbCrLf & _
-               fso.BuildPath(parentDir, "update.exe"), vbExclamation
+               fso.BuildPath(parentDir, "Authorization_help.md"), vbExclamation
     End If
 
 End Sub

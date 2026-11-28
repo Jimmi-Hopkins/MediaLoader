@@ -50,7 +50,7 @@ End Function
 
 Function AllExeFilesExist()
     Dim exeFiles, exeFile
-    exeFiles = Array("ffmpeg.exe", "ffplay.exe", "ffprobe.exe", "yt-dlp.exe")
+    exeFiles = Array("ffmpeg.exe", "ffplay.exe", "ffprobe.exe", "yt-dlp.exe", "deno.exe")
     
     For Each exeFile in exeFiles
         If Not fso.FileExists(binPath & exeFile) Then
@@ -97,12 +97,10 @@ Sub CreateAuthCheckBat()
     content = "@echo off" & vbCrLf & _
               "chcp 65001 >nul" & vbCrLf & _
               "" & vbCrLf & _
-              "set " & Chr(34) & "URL=%1" & Chr(34) & vbCrLf & _
-              "set " & Chr(34) & "BASE=%2" & Chr(34) & "  ← получаем BASE из параметра" & vbCrLf & _
+              "set " & Chr(34) & "URL=%~1" & Chr(34) & vbCrLf & _
               "" & vbCrLf & _
               "rem === Настройка путей ===" & vbCrLf & _
               "for %%I in (" & Chr(34) & "%~dp0.." & Chr(34) & ") do set " & Chr(34) & "BASE=%%~fI" & Chr(34) & vbCrLf & _
-              "set " & Chr(34) & "URL=%1" & Chr(34) & vbCrLf & _
               "set " & Chr(34) & "RESULT=%BASE%\temp\auth_result.txt" & Chr(34) & vbCrLf & _
               "set " & Chr(34) & "PROFILES=%BASE%\config\browser_profiles.txt" & Chr(34) & vbCrLf & _
               "set " & Chr(34) & "YT=%~dp0yt-dlp.exe" & Chr(34) & vbCrLf & _
@@ -120,7 +118,7 @@ Sub CreateAuthCheckBat()
               "    set " & Chr(34) & "PROFILE=%%P" & Chr(34) & vbCrLf & _
               "    if not " & Chr(34) & "!PROFILE!" & Chr(34) & "==" & Chr(34) & Chr(34) & " (" & vbCrLf & _
               "        echo Проверяем: !PROFILE!" & vbCrLf & _
-              "        " & Chr(34) & "%YT%" & Chr(34) & " --cookies-from-browser " & Chr(34) & "!PROFILE!" & Chr(34) & " --get-title " & Chr(34) & "%URL%" & Chr(34) & " 2>nul" & vbCrLf & _
+              "        " & Chr(34) & "%YT%" & Chr(34) & " --js-runtimes " & Chr(34) & "deno:%~dp0deno.exe" & Chr(34) & " --cookies-from-browser " & Chr(34) & "!PROFILE!" & Chr(34) & " --get-title " & Chr(34) & "%URL%" & Chr(34) & " 2>nul" & vbCrLf & _
               "        if !ERRORLEVEL! EQU 0 (" & vbCrLf & _
               "            echo SUCCESS: Writing to result file" & vbCrLf & _
               "            echo !PROFILE! > " & Chr(34) & "%RESULT%" & Chr(34) & vbCrLf & _
@@ -167,7 +165,7 @@ Sub CreateCookiesBat()
               "echo Пк поддерживаемых браузеров yt-dlp с cookies из edge..." & vbCrLf & _
               "echo ----------------------------------------------" & vbCrLf & _
               "" & vbCrLf & _
-              "yt-dlp --cookies-from-browser help" & vbCrLf & _
+              "yt-dlp.exe --cookies-from-browser help" & vbCrLf & _
               "" & vbCrLf & _
               "echo." & vbCrLf & _
               "echo ----------------------------------------------" & vbCrLf & _
@@ -181,7 +179,7 @@ Sub CreateUpdateBat()
     Dim content
     content = "@echo off" & vbCrLf & _
               "chcp 65001 >nul" & vbCrLf & _
-              "cd /d ""%~dp0app""" & vbCrLf & _
+              "cd /d " & Chr(34) & "%~dp0app" & Chr(34) & vbCrLf & _
               vbCrLf & _
               "echo =========================================" & vbCrLf & _
               "echo        MULTILOADER UPDATE" & vbCrLf & _
@@ -189,11 +187,11 @@ Sub CreateUpdateBat()
               "echo." & vbCrLf & _
               vbCrLf & _
               "REM === 1. YT-DLP ===" & vbCrLf & _
-              "echo [1/3] Проверка/обновление yt-dlp..." & vbCrLf & _
-              "if not exist ""bin\yt-dlp.exe"" (" & vbCrLf & _
+              "echo [1/4] Проверка/обновление yt-dlp..." & vbCrLf & _
+              "if not exist " & Chr(34) & "bin\yt-dlp.exe" & Chr(34) & " (" & vbCrLf & _
               "    echo ❌ yt-dlp отсутствует - скачиваем..." & vbCrLf & _
-              "    powershell -c ""iwr -outf bin\yt-dlp.exe 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe'""" & vbCrLf & _
-              "    if exist ""bin\yt-dlp.exe"" (" & vbCrLf & _
+              "    powershell -c " & Chr(34) & "iwr -outf bin\yt-dlp.exe 'https://github.com/yt-dlp/yt-dlp/releases/latest/download/yt-dlp.exe' -UseBasicParsing" & Chr(34) & vbCrLf & _
+              "    if exist " & Chr(34) & "bin\yt-dlp.exe" & Chr(34) & " (" & vbCrLf & _
               "        echo ✅ yt-dlp скачан" & vbCrLf & _
               "    ) else (" & vbCrLf & _
               "        echo ❌ Ошибка! Скачайте вручную по ссылке https://github.com/yt-dlp/yt-dlp/releases и поместите в app\bin\" & vbCrLf & _
@@ -210,158 +208,158 @@ Sub CreateUpdateBat()
               vbCrLf & _
               "echo." & vbCrLf & _
               vbCrLf & _
-              "REM === 2. FFMPEG ===" & vbCrLf & _
-              "echo [2/3] Проверка/обновление пакета FFmpeg..." & vbCrLf & _
+              "REM === 2. DENO (JS Runtime для YouTube) ===" & vbCrLf & _
+              "echo [2/4] Проверка/обновление Deno..." & vbCrLf & _
               vbCrLf & _
-              "REM --- Определяем разрядность системы ---" & vbCrLf & _
-              "for /f ""tokens=2 delims=="" %%I in ('wmic os get osarchitecture /value 2^>nul') do set ""ARCH=%%I""" & vbCrLf & _
-              "if ""%ARCH%""=="""" (" & vbCrLf & _
-              "    if defined PROCESSOR_ARCHITEW6432 (" & vbCrLf & _
-              "        set ""ARCH=64-bit""" & vbCrLf & _
-              "    ) else (" & vbCrLf & _
-              "        set ""ARCH=32-bit""" & vbCrLf & _
-              "    )" & vbCrLf & _
+              "set " & Chr(34) & "DENO_MIN_MAJOR=2" & Chr(34) & vbCrLf & _
+              "set " & Chr(34) & "DENO_MIN_MINOR=3" & Chr(34) & vbCrLf & _
+              vbCrLf & _
+              "if not exist " & Chr(34) & "bin\deno.exe" & Chr(34) & " (" & vbCrLf & _
+              "    echo ❌ Deno отсутствует - скачиваем..." & vbCrLf & _
+              "    goto :download_deno" & vbCrLf & _
+              ")" & vbCrLf & _
+              vbCrLf & _
+              "for /f " & Chr(34) & "tokens=2" & Chr(34) & " %%V in ('bin\deno.exe --version 2^>nul') do set " & Chr(34) & "DENO_VER=%%V" & Chr(34) & vbCrLf & _
+              "if " & Chr(34) & "%DENO_VER%" & Chr(34) & "==" & Chr(34) & Chr(34) & " (" & vbCrLf & _
+              "    echo ⚠️ Не удалось определить версию Deno, скачиваем заново..." & vbCrLf & _
+              "    goto :download_deno" & vbCrLf & _
+              ")" & vbCrLf & _
+              vbCrLf & _
+              "for /f " & Chr(34) & "tokens=1,2 delims=." & Chr(34) & " %%A in (" & Chr(34) & "%DENO_VER%" & Chr(34) & ") do (" & vbCrLf & _
+              "    set " & Chr(34) & "DENO_MAJOR=%%A" & Chr(34) & vbCrLf & _
+              "    set " & Chr(34) & "DENO_MINOR=%%B" & Chr(34) & vbCrLf & _
+              ")" & vbCrLf & _
+              vbCrLf & _
+              "echo Найдена версия Deno: %DENO_VER%" & vbCrLf & _
+              vbCrLf & _
+              "if %DENO_MAJOR% LSS %DENO_MIN_MAJOR% (" & vbCrLf & _
+              "    echo ⚠️ Версия ниже минимальной (%DENO_MIN_MAJOR%.%DENO_MIN_MINOR%.0^), обновляем..." & vbCrLf & _
+              "    goto :download_deno" & vbCrLf & _
+              ")" & vbCrLf & _
+              "if %DENO_MAJOR% EQU %DENO_MIN_MAJOR% if %DENO_MINOR% LSS %DENO_MIN_MINOR% (" & vbCrLf & _
+              "    echo ⚠️ Версия ниже минимальной (%DENO_MIN_MAJOR%.%DENO_MIN_MINOR%.0^), обновляем..." & vbCrLf & _
+              "    goto :download_deno" & vbCrLf & _
+              ")" & vbCrLf & _
+              vbCrLf & _
+              "echo ✅ Deno актуален (^>= %DENO_MIN_MAJOR%.%DENO_MIN_MINOR%.0^)" & vbCrLf & _
+              "goto :deno_end" & vbCrLf & _
+              vbCrLf & _
+              ":download_deno" & vbCrLf & _
+              "echo Скачиваем Deno..." & vbCrLf & _
+              "powershell -c " & Chr(34) & "iwr -outf bin\deno.zip 'https://github.com/denoland/deno/releases/latest/download/deno-x86_64-pc-windows-msvc.zip' -UseBasicParsing" & Chr(34) & vbCrLf & _
+              "if exist " & Chr(34) & "bin\deno.zip" & Chr(34) & " (" & vbCrLf & _
+              "    powershell -c " & Chr(34) & "Expand-Archive -Path 'bin\deno.zip' -DestinationPath 'bin' -Force" & Chr(34) & vbCrLf & _
+              "    del " & Chr(34) & "bin\deno.zip" & Chr(34) & " >nul 2>&1" & vbCrLf & _
+              "    echo ✅ Deno скачан и распакован" & vbCrLf & _
               ") else (" & vbCrLf & _
-              "    set ""ARCH=%ARCH:~0,-1%""" & vbCrLf & _
+              "    echo ❌ Ошибка скачивания Deno! Проверьте интернет или скачайте вручную:" & vbCrLf & _
+              "    echo 🔗 https://github.com/denoland/deno/releases/latest" & vbCrLf & _
+              "    echo 📁 Поместите deno.exe в app\bin\" & vbCrLf & _
               ")" & vbCrLf & _
               vbCrLf & _
-              "if ""%ARCH%""==""32-bit"" (" & vbCrLf & _
-              "    set ""ARCH_TYPE=32""" & vbCrLf & _
-              "    set ""ARCHIVE_URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win32-gpl.zip""" & vbCrLf & _
-              "    set ""ARCHIVE_NAME=ffmpeg-master-latest-win32-gpl.zip""" & vbCrLf & _
-              ") else (" & vbCrLf & _
-              "    set ""ARCH_TYPE=64""" & vbCrLf & _
-              "    set ""ARCHIVE_URL=https://github.com/BtbN/FFmpeg-Builds/releases/download/latest/ffmpeg-master-latest-win64-gpl.zip""" & vbCrLf & _
-              "    set ""ARCHIVE_NAME=ffmpeg-master-latest-win64-gpl.zip""" & vbCrLf & _
-              ")" & vbCrLf & _
-              vbCrLf & _
-              "set ""VERSION_FILE=bin\ffmpeg_version.txt""" & vbCrLf & _
-              vbCrLf & _
-              "REM --- Проверяем наличие файла версии ---" & vbCrLf & _
-              "if not exist ""%VERSION_FILE%"" (" & vbCrLf & _
-              "    goto :download_ffmpeg" & vbCrLf & _
-              ")" & vbCrLf & _
-              vbCrLf & _
-              "REM --- Читаем размер архива из файла (вторая строка) ---" & vbCrLf & _
-              "< ""%VERSION_FILE%"" (" & vbCrLf & _
-              "    set /p OLD_ARCH_TYPE=" & vbCrLf & _
-              "    set /p OLD_SIZE=" & vbCrLf & _
-              ")" & vbCrLf & _
-              vbCrLf & _
-              "REM --- Проверяем размер архива на GitHub ---" & vbCrLf & _
-              "echo [UPDATE] Проверяем обновление на GitHub..." & vbCrLf & _
-              "for /f ""tokens=*"" %%I in ('powershell -c ""try {(Invoke-WebRequest '%ARCHIVE_URL%' -Method Head).Headers.'Content-Length'} catch {echo ERROR}"" 2^>nul') do set ""REMOTE_SIZE=%%I""" & vbCrLf & _
-              vbCrLf & _
-              "if ""%REMOTE_SIZE%""=="""" (" & vbCrLf & _
-              "    echo ⚠️ Не удалось проверить актуальность версии, скачиваем заново..." & vbCrLf & _
-              "    goto :download_ffmpeg" & vbCrLf & _
-              ")" & vbCrLf & _
-              vbCrLf & _
-              "REM --- Сравниваем размеры ---" & vbCrLf & _
-              "if ""%OLD_SIZE%""==""%REMOTE_SIZE%"" (" & vbCrLf & _
-              "    echo ✅ Пакет ffmpeg в обновлении не нуждается" & vbCrLf & _
-              "    echo." & vbCrLf & _
-              "    goto :ffmpeg_end" & vbCrLf & _
-              ") else (" & vbCrLf & _
-              "    echo 🔄 Требуется обновление" & vbCrLf & _
-              "    goto :download_ffmpeg" & vbCrLf & _
-              ")" & vbCrLf & _
-              vbCrLf & _
-              ":download_ffmpeg" & vbCrLf & _
+              ":deno_end" & vbCrLf & _
               "echo." & vbCrLf & _
               vbCrLf & _
-              "REM --- Скачиваем архив ---" & vbCrLf & _
-              "powershell -c ""Invoke-WebRequest -Uri '%ARCHIVE_URL%' -OutFile '%ARCHIVE_NAME%'""" & vbCrLf & _
+              "REM === 3. FFMPEG (проверка по SHA256 digest) ===" & vbCrLf & _
+              "echo [3/4] Проверка/обновление пакета FFmpeg..." & vbCrLf & _
               vbCrLf & _
-              "if not exist ""%ARCHIVE_NAME%"" (" & vbCrLf & _
-              "    echo ❌ Ошибка скачивания FFmpeg!" & vbCrLf & _
-              "    echo 🔗 Скачайте вручную: %ARCHIVE_URL%" & vbCrLf & _
-              "    echo 📁 И распакуйте в app\bin\ файлы: ffmpeg.exe, ffplay.exe, ffprobe.exe" & vbCrLf & _
+              "set " & Chr(34) & "DIGEST_FILE=bin\ffmpeg_digest.txt" & Chr(34) & vbCrLf & _
+              "set " & Chr(34) & "FFMPEG_URL=https://github.com/yt-dlp/FFmpeg-Builds/releases/latest/download/ffmpeg-master-latest-win64-gpl.zip" & Chr(34) & vbCrLf & _
+              "set " & Chr(34) & "API_URL=https://api.github.com/repos/yt-dlp/FFmpeg-Builds/releases/latest" & Chr(34) & vbCrLf & _
+              vbCrLf & _
+              "echo Получение информации о последней версии FFmpeg..." & vbCrLf & _
+              "for /f " & Chr(34) & "tokens=3 delims=:" & Chr(34) & " %%D in ('curl -s " & Chr(34) & "%API_URL%" & Chr(34) & " ^| findstr /C:" & Chr(34) & Chr(34) & Chr(34) & "digest" & Chr(34) & Chr(34) & Chr(34) & " ^| findstr /C:" & Chr(34) & "sha256" & Chr(34) & "') do (" & vbCrLf & _
+              "    set " & Chr(34) & "REMOTE_DIGEST=%%D" & Chr(34) & vbCrLf & _
+              ")" & vbCrLf & _
+              "set " & Chr(34) & "REMOTE_DIGEST=%REMOTE_DIGEST: =%" & Chr(34) & vbCrLf & _
+              "set REMOTE_DIGEST=%REMOTE_DIGEST:" & Chr(34) & "=%" & vbCrLf & _
+              vbCrLf & _
+              "if " & Chr(34) & "%REMOTE_DIGEST%" & Chr(34) & "==" & Chr(34) & Chr(34) & " (" & vbCrLf & _
+              "    echo ⚠️ Не удалось получить digest с GitHub. Пропускаем проверку." & vbCrLf & _
               "    goto :ffmpeg_end" & vbCrLf & _
               ")" & vbCrLf & _
               vbCrLf & _
-              "REM --- Получаем размер скачанного файла ---" & vbCrLf & _
-              "for /f %%I in ('powershell -c ""(gi '%ARCHIVE_NAME%').Length""') do set ""DOWNLOADED_SIZE=%%I""" & vbCrLf & _
-              vbCrLf & _
-              "REM --- Распаковываем архив ---" & vbCrLf & _
-              "if exist ""temp_ffmpeg"" rmdir /s /q ""temp_ffmpeg""" & vbCrLf & _
-              "mkdir ""temp_ffmpeg""" & vbCrLf & _
-              vbCrLf & _
-              "powershell -c ""Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory('%ARCHIVE_NAME%', 'temp_ffmpeg')""" & vbCrLf & _
-              vbCrLf & _
-              "for /d %%I in (""temp_ffmpeg\*"") do (" & vbCrLf & _
-              "    if exist ""%%I\bin\*.exe"" copy ""%%I\bin\*.exe"" ""bin\""" & vbCrLf & _
+              "if exist " & Chr(34) & "%DIGEST_FILE%" & Chr(34) & " (" & vbCrLf & _
+              "    set /p OLD_DIGEST=<" & Chr(34) & "%DIGEST_FILE%" & Chr(34) & vbCrLf & _
+              "    if " & Chr(34) & "%OLD_DIGEST%" & Chr(34) & "==" & Chr(34) & "%REMOTE_DIGEST%" & Chr(34) & " (" & vbCrLf & _
+              "        echo ✅ FFmpeg актуален (digest совпадает)" & vbCrLf & _
+              "        goto :ffmpeg_end" & vbCrLf & _
+              "    )" & vbCrLf & _
+              "    echo 🔄 Обнаружено обновление FFmpeg" & vbCrLf & _
               ")" & vbCrLf & _
               vbCrLf & _
-              "rmdir /s /q ""temp_ffmpeg""" & vbCrLf & _
+              ":download_ffmpeg_digest" & vbCrLf & _
+              "echo Скачиваем FFmpeg..." & vbCrLf & _
+              "curl -L -o " & Chr(34) & "ffmpeg-temp.zip" & Chr(34) & " " & Chr(34) & "%FFMPEG_URL%" & Chr(34) & vbCrLf & _
               vbCrLf & _
-              "REM --- Создаем файл версии ---" & vbCrLf & _
-              "> ""%VERSION_FILE%"" echo %ARCH_TYPE%" & vbCrLf & _
-              ">> ""%VERSION_FILE%"" echo %DOWNLOADED_SIZE%" & vbCrLf & _
-              ">> ""%VERSION_FILE%"" echo %date% %time%" & vbCrLf & _
+              "if not exist " & Chr(34) & "ffmpeg-temp.zip" & Chr(34) & " (" & vbCrLf & _
+              "    echo ❌ Ошибка скачивания" & vbCrLf & _
+              "    goto :ffmpeg_end" & vbCrLf & _
+              ")" & vbCrLf & _
               vbCrLf & _
-              "echo ✅ FFmpeg успешно обновлен!" & vbCrLf & _
+              "if exist " & Chr(34) & "temp_ffmpeg" & Chr(34) & " rmdir /s /q " & Chr(34) & "temp_ffmpeg" & Chr(34) & vbCrLf & _
+              "mkdir " & Chr(34) & "temp_ffmpeg" & Chr(34) & vbCrLf & _
+              "powershell -c " & Chr(34) & "Expand-Archive -Path 'ffmpeg-temp.zip' -DestinationPath 'temp_ffmpeg' -Force" & Chr(34) & vbCrLf & _
+              "for /d %%I in (" & Chr(34) & "temp_ffmpeg\*" & Chr(34) & ") do (" & vbCrLf & _
+              "    if exist " & Chr(34) & "%%I\bin\*.exe" & Chr(34) & " copy " & Chr(34) & "%%I\bin\*.exe" & Chr(34) & " " & Chr(34) & "bin\" & Chr(34) & vbCrLf & _
+              ")" & vbCrLf & _
+              "rmdir /s /q " & Chr(34) & "temp_ffmpeg" & Chr(34) & vbCrLf & _
+              "del " & Chr(34) & "ffmpeg-temp.zip" & Chr(34) & " >nul 2>&1" & vbCrLf & _
               vbCrLf & _
-              "REM --- Удаляем архив ---" & vbCrLf & _
-              "del ""%ARCHIVE_NAME%"" >nul 2>&1" & vbCrLf & _
+              "> " & Chr(34) & "%DIGEST_FILE%" & Chr(34) & " echo %REMOTE_DIGEST%" & vbCrLf & _
+              "echo ✅ FFmpeg обновлён" & vbCrLf & _
               vbCrLf & _
               ":ffmpeg_end" & vbCrLf & _
-              "echo === Проверка FFMPEG завершена ===" & vbCrLf & _
-              "echo." & vbCrLf & _
               vbCrLf & _
-              "cd /d ""%~dp0""" & vbCrLf & _
-              "echo [3/3] Обновление списка поддерживаемых сайтов..." & vbCrLf & _
+              "REM === 4. SUPPORTEDSITES ===" & vbCrLf & _
+              "cd /d " & Chr(34) & "%~dp0" & Chr(34) & vbCrLf & _
+              "echo [4/4] Обновление списка поддерживаемых сайтов..." & vbCrLf & _
               vbCrLf & _
               "setlocal" & vbCrLf & _
               vbCrLf & _
-              "set ""APP_DIR=app""" & vbCrLf & _
-              "set ""FILE=%APP_DIR%\supportedsites.md""" & vbCrLf & _
-              "set ""OLD_FILE=%APP_DIR%\old_supportedsites.md""" & vbCrLf & _
-              "set ""TEMP_USERLIST=temp_userlist.txt""" & vbCrLf & _
-              "set ""URL=https://raw.githubusercontent.com/yt-dlp/yt-dlp/master/supportedsites.md""" & vbCrLf & _
+              "set " & Chr(34) & "APP_DIR=app" & Chr(34) & vbCrLf & _
+              "set " & Chr(34) & "FILE=%APP_DIR%\supportedsites.md" & Chr(34) & vbCrLf & _
+              "set " & Chr(34) & "OLD_FILE=%APP_DIR%\old_supportedsites.md" & Chr(34) & vbCrLf & _
+              "set " & Chr(34) & "TEMP_USERLIST=temp_userlist.txt" & Chr(34) & vbCrLf & _
+              "set " & Chr(34) & "URL=https://raw.githubusercontent.com/yt-dlp/yt-dlp/master/supportedsites.md" & Chr(34) & vbCrLf & _
               vbCrLf & _
-              "if not exist ""%APP_DIR%"" mkdir ""%APP_DIR%""" & vbCrLf & _
+              "if not exist " & Chr(34) & "%APP_DIR%" & Chr(34) & " mkdir " & Chr(34) & "%APP_DIR%" & Chr(34) & vbCrLf & _
               vbCrLf & _
-              ":: --- Сохраняем старый файл или скачиваем если файла нет ---" & vbCrLf & _
-              "if exist ""%FILE%"" (" & vbCrLf & _
-              "   copy /Y ""%FILE%"" ""%OLD_FILE%"" >nul" & vbCrLf & _
-              ") else (curl -L -o ""%FILE%"" ""%URL%""" & vbCrLf & _
+              "if exist " & Chr(34) & "%FILE%" & Chr(34) & " (" & vbCrLf & _
+              "   copy /Y " & Chr(34) & "%FILE%" & Chr(34) & " " & Chr(34) & "%OLD_FILE%" & Chr(34) & " >nul" & vbCrLf & _
+              ") else (curl -L -o " & Chr(34) & "%FILE%" & Chr(34) & " " & Chr(34) & "%URL%" & Chr(34) & vbCrLf & _
               "  echo 📋 Добавлен список поддерживаемых сайтов" & vbCrLf & _
               ")" & vbCrLf & _
               vbCrLf & _
-              ":: --- Обновляем файл с GitHub ---" & vbCrLf & _
-              "curl -L -o ""%FILE%"" ""%URL%""" & vbCrLf & _
+              "curl -L -o " & Chr(34) & "%FILE%" & Chr(34) & " " & Chr(34) & "%URL%" & Chr(34) & vbCrLf & _
               vbCrLf & _
-              "if not exist ""%FILE%"" (" & vbCrLf & _
+              "if not exist " & Chr(34) & "%FILE%" & Chr(34) & " (" & vbCrLf & _
               "    echo ❌ Ошибка: не удалось скачать supportedsites.md" & vbCrLf & _
-              "	echo 🔗 Найти файл вручную: %URL%" & vbCrLf & _
-              "	echo 📁 Поместите его в папку app\" & vbCrLf & _
-              "	goto :end_section" & vbCrLf & _
+              "    echo 🔗 Найти файл вручную: %URL%" & vbCrLf & _
+              "    echo 📁 Поместите его в папку app\" & vbCrLf & _
+              "    goto :end_section" & vbCrLf & _
               ")" & vbCrLf & _
               vbCrLf & _
-              ":: --- Извлекаем блок из старого файла, если он есть ---" & vbCrLf & _
-              "if exist ""%OLD_FILE%"" (" & vbCrLf & _
+              "if exist " & Chr(34) & "%OLD_FILE%" & Chr(34) & " (" & vbCrLf & _
               "    echo 🔍 Поиск пользовательского списка..." & vbCrLf & _
               "    powershell -NoProfile -Command ^" & vbCrLf & _
-              "      ""$lines = Get-Content -Raw -Encoding UTF8 '%OLD_FILE%';"" ^" & vbCrLf & _
-              "      ""$idx = $lines.IndexOf('===user list===');"" ^" & vbCrLf & _
-              "      ""if ($idx -ge 0) {"" ^" & vbCrLf & _
-              "      ""  $tail = $lines.Substring($idx);"" ^" & vbCrLf & _
-              "      ""  $tail | Out-File -Encoding UTF8 '%TEMP_USERLIST%';"" ^" & vbCrLf & _
-              "      ""  Write-Host '✔️ Пользовательский список найден и сохранён.';"" ^" & vbCrLf & _
-              "      ""} else { Write-Host '💡 У вас еще нет своего списка.' }""" & vbCrLf & _
+              "      " & Chr(34) & "$lines = Get-Content -Raw -Encoding UTF8 '%OLD_FILE%';" & Chr(34) & " ^" & vbCrLf & _
+              "      " & Chr(34) & "$idx = $lines.IndexOf('===user list===');" & Chr(34) & " ^" & vbCrLf & _
+              "      " & Chr(34) & "if ($idx -ge 0) {" & Chr(34) & " ^" & vbCrLf & _
+              "      " & Chr(34) & "  $tail = $lines.Substring($idx);" & Chr(34) & " ^" & vbCrLf & _
+              "      " & Chr(34) & "  $tail | Out-File -Encoding UTF8 '%TEMP_USERLIST%';" & Chr(34) & " ^" & vbCrLf & _
+              "      " & Chr(34) & "  Write-Host '✔️ Пользовательский список найден и сохранён.';" & Chr(34) & " ^" & vbCrLf & _
+              "      " & Chr(34) & "} else { Write-Host '💡 У вас еще нет своего списка.' }" & Chr(34) & vbCrLf & _
               ")" & vbCrLf & _
               vbCrLf & _
-              ":: --- Добавляем пользовательский блок в конец нового файла ---" & vbCrLf & _
-              "if exist ""%TEMP_USERLIST%"" (" & vbCrLf & _
-              "    echo.>>""%FILE%""" & vbCrLf & _
-              "    type ""%TEMP_USERLIST%"" >>""%FILE%""" & vbCrLf & _
-              "    del ""%TEMP_USERLIST%"" >nul 2>&1" & vbCrLf & _
+              "if exist " & Chr(34) & "%TEMP_USERLIST%" & Chr(34) & " (" & vbCrLf & _
+              "    echo.>>" & Chr(34) & "%FILE%" & Chr(34) & vbCrLf & _
+              "    type " & Chr(34) & "%TEMP_USERLIST%" & Chr(34) & " >>" & Chr(34) & "%FILE%" & Chr(34) & vbCrLf & _
+              "    del " & Chr(34) & "%TEMP_USERLIST%" & Chr(34) & " >nul 2>&1" & vbCrLf & _
               ")" & vbCrLf & _
               vbCrLf & _
-              ":: --- Удаляем временный старый файл ---" & vbCrLf & _
-              "if exist ""%OLD_FILE%"" (" & vbCrLf & _
-              "    del ""%OLD_FILE%"" >nul 2>&1" & vbCrLf & _
+              "if exist " & Chr(34) & "%OLD_FILE%" & Chr(34) & " (" & vbCrLf & _
+              "    del " & Chr(34) & "%OLD_FILE%" & Chr(34) & " >nul 2>&1" & vbCrLf & _
               ")" & vbCrLf & _
               ":end_section" & vbCrLf & _
               "echo ✅ Обновление завершено." & vbCrLf & _
@@ -371,9 +369,8 @@ Sub CreateUpdateBat()
               "echo 🚀 Нажмите любую клавишу для запуска приложения..." & vbCrLf & _
               "pause >nul" & vbCrLf & _
               vbCrLf & _
-              "REM === Запуск основного приложения ===" & vbCrLf & _
-              "cd /d ""%~dp0""" & vbCrLf & _
-              "start """" /D ""%~dp0app"" ""app\MultiLoader.hta""" & vbCrLf & _
+              "cd /d " & Chr(34) & "%~dp0" & Chr(34) & vbCrLf & _
+              "start " & Chr(34) & Chr(34) & " /D " & Chr(34) & "%~dp0app" & Chr(34) & " " & Chr(34) & "app\MultiLoader.hta" & Chr(34) & vbCrLf & _
               vbCrLf & _
               "exit /b"
     

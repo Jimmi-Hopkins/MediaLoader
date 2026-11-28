@@ -25,7 +25,6 @@ End Function
 
 ' Тестирование прокси
 Sub TestProxy()
-    On Error Resume Next
     Dim proxy, shell, cmd, fso, currentDir, tempFile, resultFile, result
     Dim testUrl, i, foundUrl, testButton, tempPath, f, line, parts, btn
 
@@ -99,9 +98,11 @@ End If
     ' Запускаем команду для тестирования прокси
     Set shell = CreateObject("WScript.Shell")
     cmd = "cd /d " & Chr(34) & currentDir & Chr(34) & _
-          " && bin\yt-dlp --proxy " & Chr(34) & proxy & Chr(34) & _
-          " --get-title " & Chr(34) & foundUrl & Chr(34) & _
-          " > " & Chr(34) & tempPath & Chr(34) & " 2>&1"
+      " && bin\yt-dlp.exe" & _
+      " --js-runtimes " & Chr(34) & "deno:" & currentDir & "\bin\deno.exe" & Chr(34) & _
+      " --proxy " & Chr(34) & proxy & Chr(34) & _
+      " --get-title " & Chr(34) & foundUrl & Chr(34) & _
+      " > " & Chr(34) & tempPath & Chr(34) & " 2>&1"
 
     shell.Run "cmd /c " & cmd, 0, True
 
@@ -112,23 +113,30 @@ If fso.FileExists(tempPath) Then
     resultFile.Close
     fso.DeleteFile tempPath
 
-    ' --- 🔍 Логика анализа результата ---
+    ' --- 🔍 Анализ результата: извлекаем заголовок, игнорируя WARNING/ERROR ---
+    Dim lines, j, titleLine, hasError
+    lines = Split(result, vbCrLf)
+    titleLine = ""
+    hasError = False
+    For j = 0 To UBound(lines)
+        If InStr(lines(j), "ERROR:") > 0 Then hasError = True
+        If InStr(lines(j), "WARNING:") = 0 And InStr(lines(j), "ERROR:") = 0 And Trim(lines(j)) <> "" Then
+            titleLine = Trim(lines(j))
+        End If
+    Next
+
     If InStr(result, "Sign in") > 0 Or InStr(result, "not a bot") > 0 Then
         MsgBox "⚠️ YouTube запросил подтверждение, что вы не бот." & vbCrLf & _
                "Прокси, вероятно, рабочий, но YouTube ограничил доступ." & vbCrLf & _
                vbCrLf & "Рекомендации:" & vbCrLf & _
                "• Попробуйте другую ссылку (например, короткое видео)" & vbCrLf & _
-			   "• Очистите все поля для использования тестовой ссылки" & vbCrLf & _
+               "• Очистите все поля для использования тестовой ссылки" & vbCrLf & _
                "• Смените прокси / IP-адрес", vbExclamation, "Антибот YouTube"
 
-    ElseIf InStr(result, "ERROR") = 0 And InStr(result, "unable") = 0 And InStr(result, "Cannot") = 0 Then
-        If Len(Trim(result)) > 10 Then
-            MsgBox "✅ Прокси РАБОТАЕТ отлично!" & vbCrLf & _
-                   "Заголовок: " & Left(Trim(result), 100), vbInformation
-            AddToProxyHistory proxy
-        Else
-            MsgBox "⚠️ Неожиданный результат:" & vbCrLf & result, vbInformation
-        End If
+    ElseIf hasError = False And titleLine <> "" Then
+        MsgBox "✅ Прокси РАБОТАЕТ отлично!" & vbCrLf & _
+               "Заголовок: " & Left(titleLine, 100), vbInformation
+        AddToProxyHistory proxy
 
     ElseIf InStr(result, "Unable to connect") > 0 Then
         MsgBox "❌ Прокси НЕ РАБОТАЕТ! Не удалось подключиться", vbExclamation

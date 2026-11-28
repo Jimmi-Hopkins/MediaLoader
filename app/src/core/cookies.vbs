@@ -20,7 +20,7 @@ Sub StartAutoAuth()
     If fso.FileExists(resultPath) Then fso.DeleteFile resultPath, True
 
     ' Запуск батника
-    shell.Run "bin\auth_check.bat " & testUrl, 1, True
+    shell.Run "bin\auth_check.bat " & Chr(34) & testUrl & Chr(34), 1, True
 
     ' Читаем результат
     Dim found, tf, line

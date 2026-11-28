@@ -229,6 +229,12 @@ Sub DownloadPlaylistVideos(selectedUrls, playlistData, settings, playlistId)
     Dim cmd
     cmd = "cd /d " & Chr(34) & currentDir & Chr(34) & " && " & binPath
 
+    ' ★★★ Явно указываем портативный Deno ★★★
+    ' binPath = "..\..\bin\yt-dlp.exe", поэтому deno.exe лежит в той же папке
+    Dim denoPath
+    denoPath = fso.BuildPath(fso.BuildPath(currentDir, "..\..\bin"), "deno.exe")
+    cmd = cmd & " --js-runtimes " & Chr(34) & "deno:" & denoPath & Chr(34)
+
     If Trim(proxy) <> "" Then
         cmd = cmd & " --proxy " & Chr(34) & proxy & Chr(34)
     End If
@@ -241,21 +247,26 @@ Sub DownloadPlaylistVideos(selectedUrls, playlistData, settings, playlistId)
     subtitleKeys = GenerateSubtitleKeysFromSettings(settings)
     If Trim(subtitleKeys) <> "" Then cmd = cmd & " " & subtitleKeys
 
-    ' Формируем параметры качества/формата/выхода
+    ' Формируем параметры качества/формата/выхода (исправленный порядок fallback)
     If actualFormat = "best" Then
         If defaultQuality = "max" Then
-            cmd = cmd & " -o " & Chr(34) & finalOutputPath & "%(title)s_top.%(ext)s" & Chr(34)
+            ' Максимальное качество: сначала раздельные потоки, потом прогрессивный fallback
+            cmd = cmd & " -o " & Chr(34) & finalOutputPath & "%(title)s_top.%(ext)s" & Chr(34) & _
+                  " -f " & Chr(34) & "bestvideo+bestaudio/best" & Chr(34)
         Else
+            ' Конкретное разрешение: раздельные потоки ≤N, затем прогрессивный ≤N, затем просто лучшее
             cmd = cmd & " -o " & Chr(34) & finalOutputPath & "%(title)s_" & defaultQuality & "p.%(ext)s" & Chr(34) & _
-                  " -f " & Chr(34) & "best[height<=" & defaultQuality & "]" & Chr(34)
+                  " -f " & Chr(34) & "bestvideo[height<=" & defaultQuality & "]+bestaudio/best[height<=" & defaultQuality & "]/best" & Chr(34)
         End If
     Else
         If defaultQuality = "max" Then
+            ' Максимальное качество с конкретным расширением
             cmd = cmd & " -o " & Chr(34) & finalOutputPath & "%(title)s_top.%(ext)s" & Chr(34) & _
-                  " -f " & Chr(34) & "best[ext=" & actualFormat & "]/best" & Chr(34)
+                  " -f " & Chr(34) & "bestvideo[ext=" & actualFormat & "]+bestaudio/best[ext=" & actualFormat & "]/best" & Chr(34)
         Else
+            ' Конкретное разрешение + расширение
             cmd = cmd & " -o " & Chr(34) & finalOutputPath & "%(title)s_" & defaultQuality & "p.%(ext)s" & Chr(34) & _
-                  " -f " & Chr(34) & "best[height<=" & defaultQuality & "][ext=" & actualFormat & "]/best[height<=" & defaultQuality & "]" & Chr(34)
+                  " -f " & Chr(34) & "bestvideo[height<=" & defaultQuality & "][ext=" & actualFormat & "]+bestaudio/best[height<=" & defaultQuality & "][ext=" & actualFormat & "]/best[height<=" & defaultQuality & "]/best" & Chr(34)
         End If
     End If
 

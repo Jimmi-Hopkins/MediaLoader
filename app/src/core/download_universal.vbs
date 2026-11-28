@@ -46,8 +46,11 @@ Sub DownloadSingleVideo(url, fieldId)
     Dim batPath
     batPath = CreateWrapperBat(fieldId, currentDir)
     
-    ' Формируем команду через батник-обертку
+     ' Формируем команду через батник-обертку
     cmd = "cd /d " & Chr(34) & currentDir & Chr(34) & " && " & batPath
+    
+    ' ★★★ Явно указываем портативный Deno ★★★
+    cmd = cmd & " --js-runtimes " & Chr(34) & "deno:" & currentDir & "\bin\deno.exe" & Chr(34)
     
     If proxy <> "" Then
         cmd = cmd & " --proxy " & Chr(34) & proxy & Chr(34)
@@ -73,7 +76,7 @@ Sub DownloadSingleVideo(url, fieldId)
         cmd = cmd & " -x --audio-format mp3 --audio-quality 0"
         cmd = cmd & " -o " & Chr(34) & tempCachePath & fieldId & "_%(title)s.%(ext)s" & Chr(34)
     Else
-        ' ВИДЕО РЕЖИМ - существующая логика
+        ' ВИДЕО РЕЖИМ - исправленная логика качества
         actualFormat = defaultFormat
         If defaultFormat = "webm" Or defaultFormat = "mkv" Then
             actualFormat = "best"
@@ -81,18 +84,23 @@ Sub DownloadSingleVideo(url, fieldId)
     
         If actualFormat = "best" Then
             If defaultQuality = "max" Then
-                cmd = cmd & " -o " & Chr(34) & tempCachePath & fieldId & "_%(title)s_top.%(ext)s" & Chr(34)
+                ' Максимальное качество: сначала раздельные потоки (видео+аудио), потом прогрессивный fallback
+                cmd = cmd & " -o " & Chr(34) & tempCachePath & fieldId & "_%(title)s_top.%(ext)s" & Chr(34) & _
+                      " -f " & Chr(34) & "bestvideo+bestaudio/best" & Chr(34)
             Else
+                ' Конкретное разрешение: раздельные потоки ≤N, затем прогрессивный ≤N, затем просто лучшее
                 cmd = cmd & " -o " & Chr(34) & tempCachePath & fieldId & "_%(title)s_" & defaultQuality & "p.%(ext)s" & Chr(34) & _
-                      " -f " & Chr(34) & "best[height<=" & defaultQuality & "]" & Chr(34)
+                      " -f " & Chr(34) & "bestvideo[height<=" & defaultQuality & "]+bestaudio/best[height<=" & defaultQuality & "]/best" & Chr(34)
             End If
         Else
             If defaultQuality = "max" Then
+                ' Максимальное качество с конкретным расширением
                 cmd = cmd & " -o " & Chr(34) & tempCachePath & fieldId & "_%(title)s_top.%(ext)s" & Chr(34) & _
-                      " -f " & Chr(34) & "best[ext=" & actualFormat & "]/best" & Chr(34)
+                      " -f " & Chr(34) & "bestvideo[ext=" & actualFormat & "]+bestaudio/best[ext=" & actualFormat & "]/best" & Chr(34)
             Else
+                ' Конкретное разрешение + расширение
                 cmd = cmd & " -o " & Chr(34) & tempCachePath & fieldId & "_%(title)s_" & defaultQuality & "p.%(ext)s" & Chr(34) & _
-                      " -f " & Chr(34) & "best[height<=" & defaultQuality & "][ext=" & actualFormat & "]/best[height<=" & defaultQuality & "]" & Chr(34)
+                      " -f " & Chr(34) & "bestvideo[height<=" & defaultQuality & "][ext=" & actualFormat & "]+bestaudio/best[height<=" & defaultQuality & "][ext=" & actualFormat & "]/best[height<=" & defaultQuality & "]/best" & Chr(34)
             End If
         End If
     End If

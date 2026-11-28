@@ -1,8 +1,5 @@
 firefox
 firefox:default
-edge
-edge:Default
-edge:Profile 1
 opera
 opera:default
 brave
@@ -12,12 +9,14 @@ vivaldi
 vivaldi:Default
 whale
 whale:Default
-chrome
-chrome:Default
-chrome:Profile 1
-
 firefox:Personal
 firefox:Work
 firefox:Banking
 firefox::default:Personal
 firefox::Profile1:Work
+chrome
+chrome:Default
+chrome:Profile 1
+edge
+edge:Default
+edge:Profile 1
